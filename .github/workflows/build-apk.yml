@@ -1,5 +1,4 @@
-name: Build Signed Android APK
-
+name: Build HookCraft v2
 
 on:
   push:
@@ -13,16 +12,6 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Configure Gemini API URL
-        run: |
-          node -e '
-          const fs = require("fs");
-          let html = fs.readFileSync("www/index.html", "utf8");
-          const correctUrl = "https://googleapis.com{apiKey}";
-          html = html.replace("https://googleapis.com{apiKey}", correctUrl);
-          fs.writeFileSync("www/index.html", html);
-          '
-
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -34,22 +23,18 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Install Dependencies and Add Android
+      - name: Build Android APK
         run: |
           npm install
-          npx cap init "HookCraft AI" "com.hookcraft.ai" --web-dir www
+          npx cap init "HookCraft v2" "com.hookcraft.v2" --web-dir www
           npx cap add android
           npx cap sync android
-
-      - name: Build Debug APK
-        run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Upload APK
+      - name: Upload APK v2
         uses: actions/upload-artifact@v4
         with:
-          name: HookCraft-AI-APK
+          name: HookCraft-v2
           path: android/app/build/outputs/apk/debug/app-debug.apk
-          
