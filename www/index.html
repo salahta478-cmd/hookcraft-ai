@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>HookCraft AI</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+  body { background: #0B0F19; color: #F8FAFC; padding-bottom: 80px; }
+  header { background: #111827; padding: 18px 20px; border-bottom: 1px solid #1E293B; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10; }
+  header h1 { font-size: 20px; font-weight: 800; background: linear-gradient(90deg, #38BDF8, #818CF8); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .badge { font-size: 11px; background: #1E293B; color: #38BDF8; padding: 4px 10px; border-radius: 20px; font-weight: 600; }
+  .container { padding: 18px; max-width: 600px; margin: auto; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+  label { display: block; font-size: 13px; color: #94A3B8; margin-bottom: 8px; font-weight: 600; }
+  textarea, input { width: 100%; background: #1E293B; border: 1px solid #334155; color: #FFF; padding: 14px; border-radius: 12px; font-size: 15px; outline: none; margin-bottom: 16px; }
+  textarea:focus, input:focus { border-color: #38BDF8; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .chip { background: #1E293B; border: 1px solid #334155; color: #CBD5E1; padding: 8px 14px; border-radius: 20px; font-size: 13px; cursor: pointer; transition: 0.2s; }
+  .chip.selected { background: #0284C7; border-color: #38BDF8; color: #FFF; font-weight: 600; }
+  .btn-primary { width: 100%; background: linear-gradient(90deg, #0284C7, #6366F1); color: #FFF; border: none; padding: 15px; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 15px rgba(2,132,199,0.3); }
+  .btn-primary:disabled { opacity: 0.6; }
+  .card { background: #111827; border: 1px solid #1E293B; border-radius: 14px; padding: 16px; margin-top: 16px; }
+  .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .card-title { font-size: 14px; font-weight: 700; color: #38BDF8; }
+  .btn-copy { background: #1E293B; color: #E2E8F0; border: 1px solid #334155; padding: 5px 12px; border-radius: 8px; font-size: 12px; cursor: pointer; }
+  .card-body { font-size: 14px; line-height: 1.6; color: #E2E8F0; white-space: pre-wrap; }
+  .actions-row { display: flex; gap: 10px; margin-top: 14px; }
+  .btn-save { flex: 1; background: #1E293B; color: #F43F5E; border: 1px solid #334155; padding: 12px; border-radius: 10px; font-weight: 600; cursor: pointer; }
+  nav { position: fixed; bottom: 0; left: 0; right: 0; background: #111827; border-top: 1px solid #1E293B; display: flex; justify-content: space-around; padding: 10px 0; z-index: 20; }
+  nav button { background: none; border: none; color: #64748B; font-size: 12px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; }
+  nav button.active { color: #38BDF8; }
+  .toast { position: fixed; bottom: 85px; left: 50%; transform: translateX(-50%); background: #10B981; color: #FFF; padding: 8px 18px; border-radius: 20px; font-size: 13px; font-weight: 600; display: none; z-index: 50; }
+  .empty { text-align: center; color: #64748B; margin-top: 40px; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>HookCraft AI</h1>
+  <span class="badge">Creator Studio</span>
+</header>
+
+<div class="container">
+  <!-- HOME SCREEN -->
+  <div id="screen-home" class="screen active">
+    <label>What is your video about?</label>
+    <textarea id="topic" rows="3" placeholder="e.g. 3 secret tips to grow on TikTok fast..."></textarea>
+
+    <label>Select Platform</label>
+    <div class="chips" id="platform-chips">
+      <div class="chip selected" onclick="selectChip(this, 'platform')">TikTok</div>
+      <div class="chip" onclick="selectChip(this, 'platform')">Instagram Reels</div>
+      <div class="chip" onclick="selectChip(this, 'platform')">YouTube Shorts</div>
+    </div>
+
+    <label>Select Tone</label>
+    <div class="chips" id="tone-chips">
+      <div class="chip selected" onclick="selectChip(this, 'tone')">Viral / Shocking</div>
+      <div class="chip" onclick="selectChip(this, 'tone')">Educational</div>
+      <div class="chip" onclick="selectChip(this, 'tone')">Storytelling</div>
+      <div class="chip" onclick="selectChip(this, 'tone')">Funny</div>
+    </div>
+
+    <button class="btn-primary" id="gen-btn" onclick="generateScript()">Generate Viral Script</button>
+
+    <div id="results-area" style="display:none;">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">3 Viral Hooks (First 3 Seconds)</span>
+          <button class="btn-copy" onclick="copyText('res-hooks')">Copy</button>
+        </div>
+        <div class="card-body" id="res-hooks"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">30-Second Video Script</span>
+          <button class="btn-copy" onclick="copyText('res-script')">Copy</button>
+        </div>
+        <div class="card-body" id="res-script"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">SEO Caption & Hashtags</span>
+          <button class="btn-copy" onclick="copyText('res-caption')">Copy</button>
+        </div>
+        <div class="card-body" id="res-caption"></div>
+      </div>
+
+      <div class="actions-row">
+        <button class="btn-save" onclick="saveCurrentScript()">Save to Favorites</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SAVED SCREEN -->
+  <div id="screen-saved" class="screen">
+    <h2 style="font-size:18px; margin-bottom:12px;">Saved Scripts</h2>
+    <div id="saved-list"></div>
+  </div>
+
+  <!-- SETTINGS SCREEN -->
+  <div id="screen-settings" class="screen">
+    <h2 style="font-size:18px; margin-bottom:12px;">API Configuration</h2>
+    <div class="card">
+      <label>Google Gemini API Key</label>
+      <input type="password" id="api-key-input" placeholder="AIzaSy...">
+      <button class="btn-primary" onclick="saveApiKey()">Save API Key</button>
+      <p style="font-size:12px; color:#94A3B8; margin-top:10px;">Your key is stored locally on your device.</p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">Copied!</div>
+
+<nav>
+  <button class="active" onclick="switchTab('home', this)">Home</button>
+  <button onclick="switchTab('saved', this)">Saved</button>
+  <button onclick="switchTab('settings', this)">Settings</button>
+</nav>
+
+<script>
+  let selectedPlatform = 'TikTok';
+  let selectedTone = 'Viral / Shocking';
+  let lastGenerated = null;
+
+  document.getElementById('api-key-input').value = localStorage.getItem('gemini_api_key') || '';
+
+  function selectChip(el, group) {
+    el.parentElement.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+    el.classList.add('selected');
+    if (group === 'platform') selectedPlatform = el.innerText;
+    if (group === 'tone') selectedTone = el.innerText;
+  }
+
+  function switchTab(tab, btn) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen-' + tab).classList.add('active');
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    if (tab === 'saved') renderSaved();
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.innerText = msg;
+    t.style.display = 'block';
+    setTimeout(() => t.style.display = 'none', 2000);
+  }
+
+  function saveApiKey() {
+    const key = document.getElementById('api-key-input').value.trim();
+    localStorage.setItem('gemini_api_key', key);
+    showToast('API Key Saved!');
+  }
+
+  function copyText(id) {
+    const text = document.getElementById(id).innerText;
+    navigator.clipboard.writeText(text);
+    showToast('Copied!');
+  }
+
+  async function generateScript() {
+    const apiKey = localStorage.getItem('gemini_api_key');
+    if (!apiKey) {
+      alert('Please enter your Gemini API Key in Settings first!');
+      switchTab('settings', document.querySelectorAll('nav button')[2]);
+      return;
+    }
+    const topic = document.getElementById('topic').value.trim();
+    if (!topic) { alert('Please enter a video topic.'); return; }
+
+    const btn = document.getElementById('gen-btn');
+    btn.disabled = true;
+    btn.innerText = 'Generating...';
+
+    const prompt = `You are a viral short-form content strategist. Create content for ${selectedPlatform} with a ${selectedTone} tone about: "${topic}".
+Return strictly valid JSON with keys: "hooks" (string with 3 numbered hooks), "script" (string for a 30-second video script), "caption" (string with SEO caption and 5 hashtags). No markdown formatting.`;
+
+    try {
+      const res = await fetch(`https://googleapis.com{apiKey}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+      });
+      const data = await res.json();
+      let raw = data.candidates[0].content.parts[0].text;
+      raw = raw.replace(/```json|```/g, '').trim();
+      const parsed = JSON.parse(raw);
+
+      document.getElementById('res-hooks').innerText = parsed.hooks;
+      document.getElementById('res-script').innerText = parsed.script;
+      document.getElementById('res-caption').innerText = parsed.caption;
+      document.getElementById('results-area').style.display = 'block';
+      lastGenerated = { topic, platform: selectedPlatform, ...parsed };
+    } catch (e) {
+      alert('Error generating script. Check your API Key or internet connection.');
+    } finally {
+      btn.disabled = false;
+      btn.innerText = 'Generate Viral Script';
+    }
+  }
+
+  function saveCurrentScript() {
+    if (!lastGenerated) return;
+    const saved = JSON.parse(localStorage.getItem('saved_scripts') || '[]');
+    saved.unshift(lastGenerated);
+    localStorage.setItem('saved_scripts', JSON.stringify(saved));
+    showToast('Saved to Favorites!');
+  }
+
+  function renderSaved() {
+    const saved = JSON.parse(localStorage.getItem('saved_scripts') || '[]');
+    const list = document.getElementById('saved-list');
+    if (!saved.length) { list.innerHTML = '<div class="empty">No saved scripts yet.</div>'; return; }
+    list.innerHTML = saved.map((item, idx) => `
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">${item.platform}: ${item.topic}</span>
+          <button class="btn-copy" onclick="deleteSaved(${idx})">Delete</button>
+        </div>
+        <div class="card-body"><strong>Hooks:</strong>\n${item.hooks}\n\n<strong>Script:</strong>\n${item.script}</div>
+      </div>
+    `).join('');
+  }
+
+  function deleteSaved(idx) {
+    const saved = JSON.parse(localStorage.getItem('saved_scripts') || '[]');
+    saved.splice(idx, 1);
+    localStorage.setItem('saved_scripts', JSON.stringify(saved));
+    renderSaved();
+  }
+</script>
+</body>
+</html>
